@@ -1,0 +1,160 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Spiral 6 — The Last File</title>
+<style>
+  :root{--bg:#0f0e0c;--paper:#1a1815;--line:#3a352d;--ink:#e8e1d3;--dim:#9a9184;--red:#b3261e;--amber:#d9a441;--ok:#5e9e6a}
+  *{box-sizing:border-box}
+  body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Georgia,"Times New Roman",serif}
+  .wrap{max-width:820px;margin:0 auto;padding:28px 18px 40px}
+  header{border-bottom:1px solid var(--line);padding-bottom:16px;margin-bottom:20px}
+  .case{font:12px/1 "Courier New",monospace;letter-spacing:.18em;color:var(--red);text-transform:uppercase}
+  h1{margin:8px 0 6px;font-size:32px;font-weight:normal;letter-spacing:.02em}
+  .lede{color:var(--dim);margin:0}
+  .how{background:var(--paper);border:1px solid var(--line);border-left:3px solid var(--amber);padding:12px 16px;margin:18px 0 22px;font-size:15px}
+  .how b{color:var(--amber)}
+  .track{display:flex;gap:8px;margin-bottom:22px;flex-wrap:wrap}
+  .pip{flex:1;min-width:110px;border:1px solid var(--line);padding:8px 10px;font:13px "Courier New",monospace;color:var(--dim);text-align:center}
+  .pip.done{border-color:var(--ok);color:var(--ok)}
+  .pip.open{border-color:var(--amber);color:var(--amber)}
+  .lock{background:var(--paper);border:1px solid var(--line);margin-bottom:16px;padding:18px 18px 16px;position:relative}
+  .lock.sealed{opacity:.45}
+  .lock.sealed .body{display:none}
+  .lock h2{margin:0 0 4px;font-size:21px;font-weight:normal}
+  .lock h2 .n{font:13px "Courier New",monospace;color:var(--red);letter-spacing:.15em;margin-right:8px}
+  .sealnote{font:13px "Courier New",monospace;color:var(--dim)}
+  .prob{margin:14px 0;padding-left:12px;border-left:2px solid var(--line)}
+  .prob .lbl{font:12px "Courier New",monospace;color:var(--amber);letter-spacing:.12em}
+  .hint{display:none;color:var(--dim);font-size:14px;font-style:italic;margin-top:4px}
+  .hint.show{display:block}
+  .codebar{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin-top:14px;font:20px "Courier New",monospace}
+  .codebar input{width:76px;padding:8px;font:20px "Courier New",monospace;text-align:center;background:#0b0a09;color:var(--ink);border:1px solid var(--line)}
+  .codebar input.bad{border-color:var(--red)}
+  .codebar input.good{border-color:var(--ok);color:var(--ok)}
+  button{font:15px "Courier New",monospace;letter-spacing:.08em;padding:9px 16px;background:var(--red);color:#fff;border:0;cursor:pointer}
+  button:hover{filter:brightness(1.15)}
+  .msg{font:14px "Courier New",monospace;min-height:1.2em;margin-top:8px}
+  .msg.err{color:var(--red)} .msg.ok{color:var(--ok)}
+  .frag{display:none;margin-top:14px;padding:12px 14px;border:1px dashed var(--ok);font-size:15px}
+  .lock.solved .frag{display:block}
+  .lock.solved .codebar button{display:none}
+  .stamp{position:absolute;top:14px;right:16px;font:12px "Courier New",monospace;border:2px solid var(--ok);color:var(--ok);padding:3px 8px;transform:rotate(4deg);display:none}
+  .lock.solved .stamp{display:block}
+  #envelope{display:none;background:#efe6d2;color:#1d1a15;padding:30px 30px 26px;margin-top:24px;border:1px solid #c9b88f;box-shadow:0 10px 40px rgba(0,0,0,.6)}
+  #envelope .reveal{font:bold 30px/1.2 "Courier New",monospace;text-align:center;color:var(--red);letter-spacing:.06em;margin-bottom:18px}
+  #envelope .reveal span{color:#1d1a15}
+  #envelope .salute{font-style:italic;font-size:18px}
+  #envelope .big42{font-size:54px;text-align:center;margin:6px 0;font-weight:bold;letter-spacing:.05em}
+  #envelope .sig{text-align:right;font-style:italic;margin-top:18px}
+  #envelope .sig span{font-size:14px}
+  .credit{margin-top:26px;color:var(--dim);font-size:14px;border-top:1px solid var(--line);padding-top:12px}
+  .reset{background:transparent;color:var(--dim);border:1px solid var(--line);font-size:12px;padding:5px 10px;margin-top:8px}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <div class="case">Collegiate Obscurum &middot; Case 26-08-1447 &middot; Council sitting, Thursday 3 December</div>
+    <h1>Spiral 6 &mdash; The Last File</h1>
+    <p class="lede">Five houses. Five inquiries. A body that would not stay cold. The Inquiry closes today, and one sealed envelope remains. It opens only for those who can name every house.</p>
+  </header>
+
+  <div class="how">
+    <b>How it works.</b> Each house is a lock, opened in the order the houses were investigated. Each lock has two chemistry problems, and each answer is an element. Enter the two <b>atomic numbers</b>. Together they form that house's code. Open all five and the envelope unseals.<br>
+    <b>For credit:</b> work every problem by hand on paper and upload your work as one PDF in Canvas.
+  </div>
+
+  <div class="track" id="track"></div>
+  <div id="locks"></div>
+  <div id="envelope"></div>
+
+  <div class="credit">Stuck on a problem? A hint appears after two wrong tries.
+    <br><button class="reset" id="reset">Start over</button></div>
+</div>
+
+<script>
+const LOCKS=[{"house": "AsH", "sym": ["As", "H"], "h": [548312135, 1067671631], "probs": [{"q": "A neutral atom has the ground-state electron configuration [Ar] 4s<sup>2</sup> 3d<sup>10</sup> 4p<sup>3</sup>. Which element is it? Enter its atomic number.", "hint": "Count electrons: 18 (Ar) + 2 + 10 + 3."}, {"q": "A diatomic gaseous element: 0.500 g occupies 6.11 L at 25 &deg;C and 1.00 atm. Find its molar mass (R = 0.08206 L&middot;atm/mol&middot;K), identify the element, and enter its atomic number.", "hint": "M = mRT / PV. Remember the molecule is diatomic: divide by 2 for the atom."}], "frag": "<b>PROTECT HIM</b> was an AsH order. AsH was guarding Radan and his research. <i>Some cures must stay buried.</i>"}, {"house": "LiFe", "sym": ["Li", "Fe"], "h": [1734594765, 3220444733], "probs": [{"q": "An alkali metal M reacts with water: 2 M + 2 H&#8322;O &rarr; 2 MOH + H&#8322;. A 0.694 g sample of M releases 0.0500 mol H&#8322;. Identify M and enter its atomic number.", "hint": "mol M = 2 &times; mol H&#8322;. Then molar mass = grams / mol."}, {"q": "An ion X&sup3;&#8314; has 23 electrons. Identify X and enter its atomic number.", "hint": "A 3+ ion has lost 3 electrons: protons = electrons + 3."}], "frag": "<b>HE WAS ONE OF US.</b> LiFe signed his body out of the county morgue on 1 October and kept it in cold room B. <i>The body holds its heat.</i>"}, {"house": "CoIn", "sym": ["Co", "In"], "h": [1167383300, 1507106485], "probs": [{"q": "The ion X&sup2;&#8314; has the ground-state configuration [Ar] 3d&#8311;. Identify X and enter its atomic number.", "hint": "Transition metals lose their 4s electrons first. Add 2 electrons back: [Ar] 4s&sup2; 3d&#8311;."}, {"q": "An oxide with formula X&#8322;O&#8323; is 82.71% X by mass. Find the molar mass of X, identify X, and enter its atomic number.", "hint": "Set up 2M / (2M + 48.00) = 0.8271 and solve for M."}], "frag": "<b>THE NOTES ARE OURS.</b> CoIn filed his cold-route notebook first. <i>His compound stops cancer</i>, and CoIn wanted it."}, {"house": "BeAr", "sym": ["Be", "Ar"], "h": [2812702342, 2462239962], "probs": [{"q": "A period-2 element shows a huge jump between its 2nd and 3rd ionization energies. Identify it and enter its atomic number.", "hint": "The jump comes after the valence electrons are gone. Two valence electrons means group 2."}, {"q": "An unknown gas effuses 0.316 times as fast as helium (4.003 g/mol) under the same conditions. Find its molar mass, identify the noble gas, and enter its atomic number.", "hint": "Graham's law: rate&#8321;/rate&#8322; = &radic;(M&#8322;/M&#8321;), so M = 4.003 / 0.316&sup2;."}], "frag": "<b>THE LABEL INK IS BEAR'S.</b> BeAr tampered with his vial, then shut every investigation down. <i>It stopped his heart once.</i>"}, {"house": "AuRa", "sym": ["Au", "Ra"], "h": [2363577445, 791917112], "probs": [{"q": "A 0.394 g sample of a metal contains 2.00 &times; 10&#8315;&sup3; mol of atoms. Identify the metal and enter its atomic number.", "hint": "Molar mass = grams / mol. Match it on the periodic table."}, {"q": "An atom has mass number 226 and contains 138 neutrons. Identify the element and enter its atomic number.", "hint": "Atomic number = mass number &minus; neutrons."}], "frag": "<b>WE NEVER CUT THE TAPE.</b> 14 Nov, 03:12: a man walks out of cold storage, face turned from the lens. <i>His heart started again.</i>"}];const ENC="D1dHR1xQQlNFDw8VXFFPGVVCEwY4GXIAGGpyd29/XA9dQlcSDAoSG0oMVUAPGDhlFw58eX0PAVUVRRA4CgwSVEJVSg8JDEJZEEJNSxoGZ1wORRRWDltYCldEWl1eHUBBQ0tcWF8OTFBWE21eEF9LVV8dRlIOe1sPV1tDTREbBQFIBjkPXg8lXFsSQRlAUg5GUBtcWhFMExdSS11IE1dHVhtaQFUYQB1HED4FDApnEVwVUxlAV0wTV0dUUhNjSxYfXVpeW0wSUA5CVBNAXEoYVUoTRlQdQVoSQxJGXkIUUAgUXUVXDEdcShQYUl1KERVHDlpTEFYXQ00ZHltKSB8PF1FLWUwJExcJUgIIXFQPQgwIUFwbD2gRSxVPGUZXTUFADlAaR0tAFghaUlcUWh1YQlRcXF5NABhsW1ZAERFKDlpTHUBDDkdNHUZaVFxcVl5PUVYdE31eEVZBXFNcUV9PWl4ZUA5FUBkXVU9aXV8TQV9cXlcSQBVTWw5VVRNaSRFMFFIZWVlBHRNsSFxdQUUaXEtYWxRSEltZEU8UWBcSF0gNORJBQnZYV0QFEl9BQUoZFFpeVBgXQEFNGENSXEVcXEgSQhRXF1pGTAhcAhFZElMZS05dQUoOWRNGXVcWFFtTDkRYDkAOXl5cXk0AGGFcRg5CE0FaV1JcW0MOW0wIFFpZXVxYV0JBGFtcQFQPRw5FVwUIF1ldTRQUQ1RZD0JLS1VdXUddHVxeQV5TDx4XS1pcDlNXHRgQXl5GTBQTUUFfGEAOU1gYElBPR1wPGg50WR9fGUFWXRNcSBEIW0FBU1xFVl0UWFxHRVhUEBdAQU0YV1pKERJcWhJeHURSDl1XXHVbVk0PQxcSF0gNORJBQnBBXFEOU0NbWFgIXUFfS1xYVw5ZVhNaQFIOVkpbVBBXF01cXBFdXUVKBRdTQU1KXVZXH1x6DlpXClcXTFFcEhRZUEwfX1BAXxQTUkBVXHoOU1tcQkVBQV1cW0gRQRNCFxIXSA05EkFCcl0SUBNAF1pcXFxFW1RLCF5WQBhBXEYOUBBfDkVXEkYXT1pKC1FcVFxGF11HXBh6E0hYElcORl4ZEkRLV0sZQA5FV1x7UEhdBw8cXg92D14SVRBTRF0JGx5dSQUKXgkNHAQXQw0kDQwNelpXCBJeXRRYXFlXQkwZRUAOXldBE09fE0dGV0RcQVJPR1YSGhIeSEI9BV4YW19SXUJBEV1bUV4MEUNQWA9cFRF8UnwXDmpZV1JADR5BEA5FDFNZEBxAE0EOWlYTQBlDXRhSQA51Dh0OdlcSGwsBR0kdWhANFwwJ";
+(function(){
+  function fnv(s){var h=0x811c9dc5;var b=new TextEncoder().encode(s);for(var i=0;i<b.length;i++){h^=b[i];h=Math.imul(h,0x01000193)>>>0;}return h>>>0;}
+  var store={get:function(){try{return JSON.parse(localStorage.getItem('s6-last-file')||'null');}catch(e){return null;}},
+             set:function(v){try{localStorage.setItem('s6-last-file',JSON.stringify(v));}catch(e){}}};
+  var state=store.get()||{solved:[],codes:[],misses:{}};
+  var locksEl=document.getElementById('locks'), trackEl=document.getElementById('track');
+
+  function render(){
+    trackEl.innerHTML='';locksEl.innerHTML='';
+    LOCKS.forEach(function(L,i){
+      var solved=state.solved.indexOf(i)>=0, open=!solved && i===state.solved.length;
+      var pip=document.createElement('div');
+      pip.className='pip'+(solved?' done':open?' open':'');
+      pip.textContent=(solved?'✓ ':open?'▸ ':'□ ')+L.house+(solved?' '+state.codes[i]:'');
+      trackEl.appendChild(pip);
+
+      var d=document.createElement('section');
+      d.className='lock'+(solved?' solved':'')+(!solved&&!open?' sealed':'');
+      var h='<div class="stamp">CODE ACCEPTED</div><h2><span class="n">LOCK '+(i+1)+'</span>'+L.house+' House</h2>';
+      if(!solved&&!open){h+='<div class="sealnote">Sealed. Open lock '+i+' first.</div>';}
+      h+='<div class="body">';
+      L.probs.forEach(function(p,j){
+        var miss=(state.misses[i+'-'+j]||0);
+        h+='<div class="prob"><div class="lbl">ELEMENT '+(j+1)+'</div>'+p.q+'<div class="hint'+(miss>=2?' show':'')+'" id="hint'+i+'-'+j+'">Hint: '+p.hint+'</div></div>';
+      });
+      var c=solved?state.codes[i].split('·'):['',''];
+      h+='<div class="codebar">Code: <input inputmode="numeric" id="a'+i+'" value="'+c[0]+'"'+(solved?' disabled class="good"':'')+'> &middot; <input inputmode="numeric" id="b'+i+'" value="'+c[1]+'"'+(solved?' disabled class="good"':'')+'> <button data-i="'+i+'">Try the code</button></div>';
+      h+='<div class="msg" id="m'+i+'"></div>';
+      h+='<div class="frag">'+(solved?'<b>'+L.sym[0]+' &middot; '+L.sym[1]+'</b> &mdash; '+L.house+'. ':'')+L.frag+'</div></div>';
+      d.innerHTML=h;locksEl.appendChild(d);
+    });
+    locksEl.querySelectorAll('button[data-i]').forEach(function(b){b.onclick=function(){check(+b.dataset.i);};});
+    locksEl.querySelectorAll('input').forEach(function(inp){inp.addEventListener('keydown',function(e){if(e.key==='Enter'){var i=+inp.id.slice(1);check(i);}});});
+    if(state.solved.length===LOCKS.length) openEnvelope();
+  }
+
+  function check(i){
+    var vals=[document.getElementById('a'+i).value.trim(),document.getElementById('b'+i).value.trim()];
+    var ok=[0,1].map(function(j){return /^\d{1,3}$/.test(vals[j]) && fnv('L'+i+'P'+j+':'+parseInt(vals[j],10))===LOCKS[i].h[j];});
+    [0,1].forEach(function(j){
+      var el=document.getElementById((j?'b':'a')+i); el.className=ok[j]?'good':'bad';
+      if(!ok[j]){var k=i+'-'+j;state.misses[k]=(state.misses[k]||0)+1; if(state.misses[k]>=2) document.getElementById('hint'+k).classList.add('show');}
+    });
+    var m=document.getElementById('m'+i);
+    if(ok[0]&&ok[1]){
+      state.solved.push(i); state.codes[i]=parseInt(vals[0],10)+'·'+parseInt(vals[1],10); store.set(state);
+      render();
+      var next=locksEl.children[Math.min(i+1,LOCKS.length-1)];
+      if(state.solved.length===LOCKS.length){document.getElementById('envelope').scrollIntoView({behavior:'smooth'});}
+      else if(next) next.scrollIntoView({behavior:'smooth',block:'start'});
+    } else {
+      store.set(state);
+      m.className='msg err';
+      m.textContent=(!ok[0]&&!ok[1])?'Neither number is in the case file. Check both elements.':
+        (!ok[0]?'Element 1 is wrong. Element 2 checks out.':'Element 2 is wrong. Element 1 checks out.');
+    }
+  }
+
+  function openEnvelope(){
+    var key=state.codes.map(function(c){return c.replace('·','.');}).join('|');
+    var kb=new TextEncoder().encode(key), raw=atob(ENC), out=new Uint8Array(raw.length);
+    for(var i=0;i<raw.length;i++) out[i]=raw.charCodeAt(i)^kb[i%kb.length];
+    var env=document.getElementById('envelope');
+    env.innerHTML=new TextDecoder().decode(out); env.style.display='block';
+  }
+
+  document.getElementById('reset').onclick=function(){state={solved:[],codes:[],misses:{}};store.set(state);document.getElementById('envelope').style.display='none';render();window.scrollTo(0,0);};
+  render();
+
+  // Canvas iframe auto-height (same method as the pin board)
+  var last=0,pending=false;
+  function sync(){pending=false;var t=Math.ceil(document.documentElement.scrollHeight);if(!t||Math.abs(t-last)<2)return;last=t;
+    try{window.parent.postMessage({subject:'lti.frameResize',height:t},'*');}catch(e){}}
+  function schedule(){if(pending)return;pending=true;requestAnimationFrame(sync);}
+  if(window.ResizeObserver) new ResizeObserver(schedule).observe(document.body);
+  new MutationObserver(schedule).observe(document.body,{childList:true,subtree:true,attributes:true});
+  window.addEventListener('load',sync);window.addEventListener('resize',schedule);
+  sync();setTimeout(sync,500);setTimeout(sync,1500);
+})();
+</script>
+</body>
+</html>
